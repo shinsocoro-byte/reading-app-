@@ -1,5 +1,32 @@
-streamlit
-easyocr
-opencv-python-headless
-numpy
-pillow
+import streamlit as st
+import cv2
+import easyocr
+import numpy as np
+from PIL import Image, ImageDraw
+
+st.title("تطبيق تعليم القراءة - التلاشي التدريجي")
+
+uploaded_file = st.file_uploader("اختر صورة الكتاب", type=["jpg", "png"])
+
+if uploaded_file:
+    image = Image.open(uploaded_file).convert("RGB")
+    img_np = np.array(image)
+    
+    # تحميل النموذج (سيأخذ بعض الوقت في المرة الأولى)
+    reader = easyocr.Reader(['fr'])
+    results = reader.readtext(img_np)
+    
+    # ترتيب من الأسفل للأعلى
+    results.sort(key=lambda x: x[0][0][1], reverse=True)
+    
+    st.write(f"تم العثور على {len(results)} عنصر.")
+    
+    # زر المعالجة
+    if st.button("توليد الصور"):
+        current_img = image.copy()
+        for i, (bbox, text, prob) in enumerate(results):
+            (tl, tr, br, bl) = bbox
+            draw = ImageDraw.Draw(current_img)
+            draw.rectangle([tl[0], tl[1], br[0], br[1]], fill="white")
+            
+            st.image(current_img, caption=f"حذف: {text}")
